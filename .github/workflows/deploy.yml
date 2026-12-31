@@ -1,0 +1,41 @@
+name: Ekstrak zip dan terbitkan website
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Ekstrak zip
+        run: |
+          ZIP=$(ls sibogel*.zip | sort -V | tail -n 1)
+          echo "Memakai $ZIP"
+          unzip -q "$ZIP" -d site
+          if [ -f admin.html ]; then cp admin.html site/; fi
+          test -f site/index.html
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+      - id: deploy
+        uses: actions/deploy-pages@v4
